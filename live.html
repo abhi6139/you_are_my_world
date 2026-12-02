@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>You Are My World ❤️</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #050817;
+    font-family: Georgia, serif;
+}
+
+#scene {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+        ellipse at center,
+        transparent 30%,
+        rgba(0,0,0,.45) 100%
+    );
+}
+
+.heading {
+    position: absolute;
+    top: 5%;
+    width: 100%;
+    text-align: center;
+    z-index: 5;
+    padding: 0 12px;
+}
+
+.kicker {
+    color: #cbd5e8;
+    font: 11px Arial, sans-serif;
+    letter-spacing: 5px;
+    margin-bottom: 12px;
+}
+
+h1 {
+    color: white;
+    font-size: clamp(30px, 5vw, 55px);
+    font-weight: normal;
+    text-shadow: 0 0 25px #a9c6ff55;
+}
+
+.subtitle {
+    color: #c5cee0;
+    font: 14px Arial, sans-serif;
+    margin-top: 12px;
+}
+
+/* Portrait stays in the middle area */
+.portrait-area {
+    position: absolute;
+    top: 22%;
+    bottom: 20%;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.caption {
+    position: absolute;
+    z-index: 5;
+    bottom: 9%;
+    width: 100%;
+    text-align: center;
+    padding: 0 15px;
+    color: white;
+    font-size: clamp(17px, 2.5vw, 25px);
+    line-height: 1.5;
+    text-shadow: 0 0 15px black;
+}
+
+.name {
+    position: absolute;
+    z-index: 5;
+    bottom: 3.5%;
+    width: 100%;
+    text-align: center;
+    color: white;
+    font-size: clamp(20px, 3vw, 30px);
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    text-shadow: 0 0 20px white;
+}
+
+.hint {
+    position: absolute;
+    bottom: 1%;
+    width: 100%;
+    text-align: center;
+    color: #8998b5;
+    font: 10px Arial, sans-serif;
+    letter-spacing: 1px;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+    .heading {
+        top: 5%;
+    }
+
+    .kicker {
+        font-size: 9px;
+        letter-spacing: 3px;
+    }
+
+    h1 {
+        font-size: 32px;
+    }
+
+    .subtitle {
+        font-size: 11px;
+    }
+
+    .portrait-area {
+        top: 23%;
+        bottom: 22%;
+    }
+
+    .caption {
+        bottom: 10%;
+        font-size: 16px;
+        padding: 0 20px;
+    }
+
+    .name {
+        bottom: 4%;
+        font-size: 20px;
+        letter-spacing: 4px;
+    }
+
+    .hint {
+        display: none;
+    }
+}
+
+/* Short screens */
+@media (max-height: 650px) {
+    .heading {
+        top: 3%;
+    }
+
+    .portrait-area {
+        top: 24%;
+        bottom: 23%;
+    }
+
+    .caption {
+        bottom: 11%;
+    }
+
+    .name {
+        bottom: 3%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="scene"></canvas>
+<div class="vignette"></div>
+
+<div class="heading">
+    <p class="kicker">A UNIVERSE MADE FOR YOU</p>
+    <h1>You Are My World</h1>
+    <p class="subtitle">
+        A little piece of my universe belongs to you
+    </p>
+</div>
+
+<div class="caption" id="message"></div>
+<div class="name" id="name"></div>
+
+<div class="hint">
+    A sky full of stars, and still you are my favourite
+</div>
+
+<script>
+
+/* ===================================
+   PERSONALIZE YOUR WEBSITE HERE
+=================================== */
+
+const herName = "SRISHTI";
+
+const romanticMessage =
+"You are my world, my favourite place, and my brightest light.";
+
+const herPhoto = "photo.png";
+
+
+/* ===================================
+   ANIMATION SETTINGS
+=================================== */
+
+const DOT_SIZE = 1.6;
+const GLOBE_TIME = 2600;
+const GLOBE_HOLD = 2200;
+const TRANSITION_TIME = 3500;
+
+document.getElementById("name").textContent = herName;
+document.getElementById("message").textContent = romanticMessage;
+
+
+/* ===================================
+   CANVAS SETUP
+=================================== */
+
+const canvas = document.getElementById("scene");
+const ctx = canvas.getContext("2d", { alpha: false });
+
+let W, H, DPR;
+
+let dots = [];
+let globeTargets = [];
+let portraitTargets = [];
+
+let stars = [];
+let buildings = [];
+let fireworks = [];
+
+let stage = "loading";
+let startTime = 0;
+let photoImage = null;
+
+const rand = (a,b) => a + Math.random() * (b-a);
+
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+
+const ease = t => 1 - Math.pow(1-t,3);
+
+
+/* ===================================
+   RESPONSIVE CANVAS
+=================================== */
+
+function resize() {
+
+    W = innerWidth;
+    H = innerHeight;
+
+    DPR = Math.min(devicePixelRatio || 1, 1.5);
+
+    canvas.width = W * DPR;
+    canvas.height = H * DPR;
+
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+
+    createBackground();
+
+    if(photoImage && stage === "portrait") {
+        createPortrait();
+    }
+}
+
+window.addEventListener("resize", resize);
+
+
+/* ===================================
+   NIGHT SKY AND BUILDINGS
+=================================== */
+
+function createBackground() {
+
+    stars = [];
+
+    const starCount = Math.min(180, Math.floor(W*H/7000));
+
+    for(let i=0;i<starCount;i++) {
+
+        stars.push({
+            x:rand(0,W),
+            y:rand(0,H*.75),
+            r:rand(.4,1.3),
+            alpha:rand(.3,.9),
+            phase:rand(0,6)
+        });
+    }
+
+    buildings = [];
+
+    let x = -5;
+
+    while(x < W+20) {
+
+        const width = rand(35,85);
+        const height = rand(H*.10,H*.26);
+
+        const windows = [];
+
+        for(let wx=8;wx<width-5;wx+=12) {
+
+            for(let wy=12;wy<height-5;wy+=16) {
+
+                if(Math.random()>.4) {
+                    windows.push([wx,wy]);
+                }
+            }
+        }
+
+        buildings.push({
+            x,
+            width,
+            height,
+            windows
+        });
+
+        x += width + rand(3,10);
+    }
+
+    fireworks = [];
+}
+
+
+function drawBackground(time) {
+
+    const gradient = ctx.createLinearGradient(0,0,0,H);
+
+    gradient.addColorStop(0,"#01030a");
+    gradient.addColorStop(.55,"#050a17");
+    gradient.addColorStop(1,"#0a1020");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0,0,W,H);
+
+    // Background glow
+
+    const glow = ctx.createRadialGradient(
+        W/2,H*.45,5,
+        W/2,H*.45,Math.max(W,H)*.7
+    );
+
+    glow.addColorStop(0,"rgba(95,120,180,.15)");
+    glow.addColorStop(1,"rgba(0,0,0,0)");
+
+    ctx.fillStyle = glow;
+    ctx.fillRect(0,0,W,H);
+
+    // Stars
+
+    for(const s of stars) {
+
+        const twinkle = .65 + .35*Math.sin(time*.001+s.phase);
+
+        ctx.fillStyle =
+            `rgba(230,238,255,${s.alpha*twinkle})`;
+
+        ctx.beginPath();
+        ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+        ctx.fill();
+    }
+
+    // Buildings
+
+    for(const b of buildings) {
+
+        const y = H-b.height;
+
+        ctx.fillStyle = "#080e1d";
+
+        ctx.fillRect(
+            b.x,y,
+            b.width,b.height
+        );
+
+        ctx.fillStyle = "rgba(255,207,135,.45)";
+
+        for(const [wx,wy] of b.windows) {
+
+            ctx.fillRect(
+                b.x+wx,
+                y+wy,
+                2,4
+            );
+        }
+    }
+
+    // Bottom darkness
+
+    const fade = ctx.createLinearGradient(
+        0,H*.7,0,H
+    );
+
+    fade.addColorStop(0,"rgba(0,0,0,0)");
+    fade.addColorStop(1,"rgba(0,0,0,.8)");
+
+    ctx.fillStyle = fade;
+    ctx.fillRect(0,H*.7,W,H*.3);
+}
+
+
+/* ===================================
+   FIREWORKS
+=================================== */
+
+function launchFirework() {
+
+    const x = rand(W*.1,W*.9);
+    const y = rand(H*.12,H*.5);
+
+    const hue = [195,210,45,350,275][
+        Math.floor(rand(0,5))
+    ];
+
+    const count = Math.floor(rand(35,65));
+
+    const particles = [];
+
+    for(let i=0;i<count;i++) {
+
+        const angle = rand(0,Math.PI*2);
+        const speed = rand(1,3.5);
+
+        particles.push({
+
+            x,
+            y,
+
+            vx:Math.cos(angle)*speed,
+            vy:Math.sin(angle)*speed,
+
+            life:rand(40,75),
+            max:75
+        });
+    }
+
+    fireworks.push({
+        particles,
+        hue
+    });
+}
+
+
+function drawFireworks() {
+
+    if(Math.random()<.025 && fireworks.length<3) {
+        launchFirework();
+    }
+
+    fireworks = fireworks.filter(f =>
+        f.particles.some(p=>p.life>0)
+    );
+
+    for(const f of fireworks) {
+
+        for(const p of f.particles) {
+
+            if(p.life<=0) continue;
+
+            p.x += p.vx;
+            p.y += p.vy;
+
+            p.vy += .025;
+            p.vx *= .992;
+
+            p.life--;
+
+            const alpha = p.life/p.max;
+
+            ctx.fillStyle =
+                `hsla(${f.hue},95%,75%,${alpha})`;
+
+            ctx.beginPath();
+
+            ctx.arc(
+                p.x,p.y,
+                1.2,0,Math.PI*2
+            );
+
+            ctx.fill();
+        }
+    }
+}
+
+
+/* ===================================
+   CREATE DOTTED EARTH
+=================================== */
+
+function createGlobe() {
+
+    const size = Math.min(W*.55,H*.48,450);
+
+    const R = size/2;
+
+    const cx = W/2;
+    const cy = H*.49;
+
+    const result = [];
+
+    const spacing = 6;
+
+    const continents = [
+
+        [-.42,-.22,.18,.25],
+        [-.29,.02,.12,.28],
+        [-.05,-.38,.22,.12],
+        [.08,-.12,.17,.22],
+        [.20,.12,.12,.30],
+        [.48,-.12,.16,.20],
+        [.43,.34,.12,.13],
+        [-.48,.38,.10,.12]
+
+    ];
+
+    for(let y=-R;y<=R;y+=spacing) {
+
+        for(let x=-R;x<=R;x+=spacing) {
+
+            const nx=x/R;
+            const ny=y/R;
+
+            const distance=nx*nx+ny*ny;
+
+            if(distance>1) continue;
+
+            const z=Math.sqrt(1-distance);
+
+            const longitude=Math.atan2(nx,z);
+            const latitude=Math.asin(ny);
+
+            const grid =
+                Math.abs(Math.sin(longitude*7))<.075 ||
+                Math.abs(Math.sin(latitude*6))<.065;
+
+            let land=false;
+
+            for(const [bx,by,rx,ry] of continents) {
+
+                if(
+                    ((nx-bx)/rx)**2+
+                    ((ny-by)/ry)**2 < 1
+                ) {
+                    land=true;
+                }
+            }
+
+            if(grid || land || Math.random()>.3) {
+
+                result.push({
+
+                    tx:cx+x,
+                    ty:cy+y,
+
+                    x:cx+x,
+                    y:cy+y,
+
+                    r:land?1.3:.9,
+                    a:land?.95:.55,
+                    p:rand(0,6)
+
+                });
+            }
+        }
+    }
+
+    return result;
+}
+
+
+/* ===================================
+   CREATE DOT PORTRAIT
+=================================== */
+
+function createPortrait() {
+
+    const img=photoImage;
+
+    const box=Math.min(
+        W*.72,
+        H*.50,
+        460
+    );
+
+    const side=Math.max(240,Math.floor(box));
+
+    const offscreen=document.createElement("canvas");
+
+    offscreen.width=side;
+    offscreen.height=side;
+
+    const octx=offscreen.getContext(
+        "2d",
+        {willReadFrequently:true}
+    );
+
+    const scale=Math.max(
+        side/img.width,
+        side/img.height
+    );
+
+    const sw=side/scale;
+    const sh=side/scale;
+
+    const sx=(img.width-sw)/2;
+    const sy=(img.height-sh)/2;
+
+    octx.drawImage(
+        img,
+        sx,sy,sw,sh,
+        0,0,side,side
+    );
+
+    const pixels=octx.getImageData(
+        0,0,side,side
+    ).data;
+
+    const spacing=Math.max(
+        5,
+        Math.round(side/105)
+    );
+
+    // Fit the image into the area between the heading
+    // and the romantic message.
+
+    const mobile=W<600;
+
+    const topLimit=mobile ? H*.24 : H*.25;
+
+    const bottomLimit=mobile ? H*.78 : H*.80;
+
+    const maxWidth=mobile ? W*.84 : W*.62;
+
+    const displaySize=Math.min(
+        maxWidth,
+        bottomLimit-topLimit,
+        460
+    );
+
+    const viewScale=displaySize/side;
+
+    const left=(W-displaySize)/2;
+
+    const top=topLimit+
+        (bottomLimit-topLimit-displaySize)/2;
+
+    const result=[];
+
+    for(let y=spacing/2;y<side;y+=spacing) {
+
+        for(let x=spacing/2;x<side;x+=spacing) {
+
+            const index=(
+                Math.floor(y)*side+
+                Math.floor(x)
+            )*4;
+
+            const r=pixels[index];
+            const g=pixels[index+1];
+            const b=pixels[index+2];
+
+            const brightness=(
+                .2126*r+
+                .7152*g+
+                .0722*b
+            )/255;
+
+            const contrast=clamp(
+                (brightness-.04)/.88,
+                0,1
+            );
+
+            result.push({
+
+                x:W/2+rand(-30,30),
+                y:H+rand(0,H*.3),
+
+                tx:left+x*viewScale,
+                ty:top+y*viewScale,
+
+                r:DOT_SIZE*(.5+contrast*.8),
+
+                a:.25+contrast*.75,
+
+                p:rand(0,6)
+
+            });
+        }
+    }
+
+    return result;
+}
+
+
+/* ===================================
+   DRAW DOTS
+=================================== */
+
+function drawDots(list,progress,time) {
+
+    const e=ease(progress);
+
+    for(const p of list) {
+
+        const x=p.x+(p.tx-p.x)*e;
+        const y=p.y+(p.ty-p.y)*e;
+
+        const tw=.9+.1*Math.sin(
+            time*.002+(p.p||0)
+        );
+
+        ctx.beginPath();
+       
+        ctx.fillStyle =
+            `rgba(255,255,255,${Math.min(1,(p.a||.8)*tw*1.4)})`;
+        ctx.arc(
+            x,y,
+            (p.r||1)*tw,
+            0,
+            Math.PI*2
+        );
+
+        ctx.fill();
+    }
+}
+
+
+/* ===================================
+   START ANIMATION
+=================================== */
+
+function loadPhoto() {
+
+    const img=new Image();
+
+    img.onload=()=>{
+
+        photoImage=img;
+
+        portraitTargets=createPortrait();
+
+        globeTargets=createGlobe();
+
+        dots=portraitTargets.map((t,i)=>{
+
+            const g=globeTargets[i%globeTargets.length];
+
+            return {
+
+                x:W/2+rand(-40,40),
+                y:H+rand(0,H*.4),
+
+                tx:g.tx,
+                ty:g.ty,
+
+                r:g.r,
+                a:g.a,
+
+                p:rand(0,6)
+
+            };
+        });
+
+        stage="globe";
+
+        startTime=performance.now();
+    };
+
+    img.onerror=()=>{
+
+        alert(
+            "Photo not found! Make sure photo.jpeg is in the same folder as live.html."
+        );
+
+    };
+
+    img.src=herPhoto;
+}
+
+
+/* ===================================
+   ANIMATION LOOP
+=================================== */
+
+function animate(time) {
+
+    drawBackground(time);
+
+    drawFireworks();
+
+    if(stage==="globe") {
+
+        const progress=clamp(
+            (time-startTime)/GLOBE_TIME,
+            0,1
+        );
+
+        drawDots(dots,progress,time);
+
+        if(
+            progress>=1 &&
+            time-startTime>GLOBE_TIME+GLOBE_HOLD
+        ) {
+
+            stage="morph";
+
+            startTime=time;
+
+            dots=dots.map((d,i)=>{
+
+                const target=portraitTargets[i];
+
+                const angle=rand(0,Math.PI*2);
+
+                const spread=rand(
+                    Math.min(W,H)*.2,
+                    Math.min(W,H)*.55
+                );
+
+                return {
+
+                    ...d,
+
+                    x:d.tx,
+                    y:d.ty,
+
+                    mx:W/2+Math.cos(angle)*spread,
+                    my:H*.49+Math.sin(angle)*spread,
+
+                    tx:target.tx,
+                    ty:target.ty,
+
+                    r:target.r,
+                    a:target.a,
+                    p:target.p
+                };
+            });
+        }
+    }
+
+    else if(stage==="morph") {
+
+        const progress=clamp(
+            (time-startTime)/TRANSITION_TIME,
+            0,1
+        );
+
+        const scatterEnd=.42;
+
+        const first=clamp(
+            progress/scatterEnd,
+            0,1
+        );
+
+        const second=clamp(
+            (progress-scatterEnd)/(1-scatterEnd),
+            0,1
+        );
+
+        const e1=ease(first);
+        const e2=ease(second);
+
+        for(const d of dots) {
+
+            let x,y;
+
+            if(progress<scatterEnd) {
+
+                x=d.x+(d.mx-d.x)*e1;
+                y=d.y+(d.my-d.y)*e1;
+
+            } else {
+
+                x=d.mx+(d.tx-d.mx)*e2;
+                y=d.my+(d.ty-d.my)*e2;
+
+            }
+
+            const tw=.9+.1*Math.sin(
+                time*.002+d.p
+            );
+
+            ctx.beginPath();
+
+            ctx.fillStyle=
+                `rgba(248,250,255,${d.a*tw})`;
+
+            ctx.arc(
+                x,y,
+                d.r*tw,
+                0,
+                Math.PI*2
+            );
+
+            ctx.fill();
+        }
+
+        if(progress>=1) {
+
+            stage="portrait";
+
+            startTime=time;
+
+        }
+    }
+
+    else if(stage==="portrait") {
+
+        drawDots(dots,1,time);
+
+    }
+
+    requestAnimationFrame(animate);
+}
+
+
+/* ===================================
+   INITIALIZE
+=================================== */
+
+resize();
+
+loadPhoto();
+
+requestAnimationFrame(animate);
+
+</script>
+
+</body>
+</html>
